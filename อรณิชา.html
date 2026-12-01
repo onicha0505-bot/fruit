@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pink Bunny AI - Teachable Machine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Mali', cursive, sans-serif;
+        }
+        body {
+            background-color: #fff0f5;
+            background-image: radial-gradient(#ffcce0 2px, transparent 2px), radial-gradient(#ffcce0 2px, #fff0f5 2px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: #6d4c5c;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ff6b9d;
+            text-shadow: 2px 2px 0px #ffffff, 0 0 10px #ffb3cc;
+            margin: 0;
+        }
+        .subtitle {
+            font-size: 1.1rem;
+            color: #8c5a70;
+            margin-top: 5px;
+        }
+        /* ปุ่มอัปโหลดลายลูกไม้ */
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            margin-bottom: 35px;
+        }
+        .btn-upload {
+            background: linear-gradient(135deg, #ff85b3, #ff5c97);
+            color: white;
+            border: 4px dashed #ffe6f0;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 50px;
+            box-shadow: 0 6px 15px rgba(255, 107, 157, 0.4);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-upload:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 107, 157, 0.5);
+        }
+        .upload-btn-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* กรอบหน้ากระต่าย */
+        .bunny-frame {
+            position: relative;
+            background: #ffffff;
+            border: 5px solid #ffb3cc;
+            border-radius: 40px;
+            padding: 25px 20px 20px;
+            width: 100%;
+            max-width: 340px;
+            box-shadow: 0 10px 25px rgba(255, 143, 179, 0.25);
+            text-align: center;
+            margin-top: 25px;
+        }
+        /* หูกระต่าย */
+        .ear {
+            position: absolute;
+            top: -55px;
+            width: 45px;
+            height: 75px;
+            background: #ffffff;
+            border: 5px solid #ffb3cc;
+            border-radius: 50% 50% 0 0;
+            z-index: -1;
+        }
+        .ear::after {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 7px;
+            width: 21px;
+            height: 50px;
+            background: #ffd6e5;
+            border-radius: 50%;
+        }
+        .ear.left {
+            left: 55px;
+            transform: rotate(-12deg);
+        }
+        .ear.right {
+            right: 55px;
+            transform: rotate(12deg);
+        }
+        /* หน้ากระต่ายบนขอบกรอบ */
+        .bunny-face {
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffffff;
+            padding: 0 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #ff6b9d;
+            font-weight: bold;
+        }
+        .cheek {
+            width: 10px;
+            height: 6px;
+            background: #ff99bb;
+            border-radius: 50%;
+        }
+
+        /* พื้นที่แสดงรูปภาพ */
+        .image-box {
+            width: 100%;
+            height: 250px;
+            background-color: #fff8fa;
+            border: 3px dashed #ffc2d6;
+            border-radius: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .image-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 20px;
+            display: none;
+        }
+        .placeholder-text {
+            color: #d98aa6;
+            font-size: 0.95rem;
+        }
+
+        /* กล่องแสดงผลลัพธ์ (เมฆฟูฟ่อง) */
+        .result-cloud {
+            background: #ffffff;
+            border: 4px solid #ffc2d6;
+            border-radius: 35px;
+            padding: 20px;
+            width: 100%;
+            max-width: 340px;
+            margin-top: 20px;
+            box-shadow: 0 8px 20px rgba(255, 143, 179, 0.2);
+            text-align: center;
+        }
+        .result-title {
+            font-weight: 700;
+            color: #ff6b9d;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+        #label-container div {
+            background: #ffe6f0;
+            color: #8c3b58;
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 6px 0;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            border: 1px solid #ffb3cc;
+        }
+        .status-text {
+            font-size: 0.85rem;
+            color: #b3748c;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1 class="title">🐰 Pink Bunny AI ✨</h1>
+        <div class="subtitle">Teachable Machine Image Model</div>
+    </div>
+
+    <!-- ปุ่มอัปโหลดรูปภาพ -->
+    <div class="upload-btn-wrapper">
+        <button class="btn-upload">☁️ เลือกรูปภาพ (1 ภาพ)</button>
+        <input type="file" id="imageUpload" accept="image/*" />
+    </div>
+
+    <!-- กรอบรูปน้องกระต่าย -->
+    <div class="bunny-frame">
+        <div class="ear left"></div>
+        <div class="ear right"></div>
+        <div class="bunny-face">
+            <span class="cheek"></span>
+            <span>• ᴥ •</span>
+            <span class="cheek"></span>
+        </div>
+
+        <div class="image-box" id="image-box">
+            <span class="placeholder-text" id="placeholder">🌸 ยังไม่ได้เลือกรูปภาพ 🌸<br><small>(รองรับไฟล์ JPG, PNG)</small></span>
+            <img id="imagePreview" src="#" alt="Preview" />
+        </div>
+    </div>
+
+    <!-- กล่องแสดงผลคำทำนาย -->
+    <div class="result-cloud">
+        <div class="result-title">🎀 ผลการวิเคราะห์ 🎀</div>
+        <div id="label-container">
+            <div style="justify-content: center; background: transparent; border: none; color: #b3748c;">
+                รออัปโหลดรูปภาพ...
+            </div>
+        </div>
+        <div class="status-text" id="model-status">กำลังโหลดโมเดล...</div>
+    </div>
+
+    <!-- Scripts ของ TensorFlow และ Teachable Machine -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    <script type="text/javascript">
+        // ลิงก์โมเดลจาก Teachable Machine
+        const URL = "https://teachablemachine.withgoogle.com/models/1s9jsv9Wg/";
+
+        let model, labelContainer, maxPredictions;
+
+        // โหลดโมเดลทันทีที่เปิดหน้าเว็บ
+        async function loadModel() {
+            const statusText = document.getElementById("model-status");
+            try {
+                const modelURL = URL + "model.json";
+                const metadataURL = URL + "metadata.json";
+                model = await tmImage.load(modelURL, metadataURL);
+                maxPredictions = model.getTotalClasses();
+                statusText.innerText = "✅ โมเดลพร้อมใช้งานแล้ว!";
+            } catch (error) {
+                statusText.innerText = "⚠️ ไม่สามารถโหลดโมเดลได้ กรุณาตรวจสอบลิงก์หรือการเชื่อมต่ออินเทอร์เน็ต";
+                console.error(error);
+            }
+        }
+
+        // เรียกโหลดโมเดล
+        loadModel();
+
+        // จัดการเมื่อมีการอัปโหลดรูปภาพ 1 ภาพ
+        const imageUpload = document.getElementById("imageUpload");
+        const imagePreview = document.getElementById("imagePreview");
+        const placeholder = document.getElementById("placeholder");
+
+        imageUpload.addEventListener("change", function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                imagePreview.src = e.target.result;
+                imagePreview.style.display = "block";
+                placeholder.style.display = "none";
+
+                // รอให้รูปโหลดเสร็จสมบูรณ์ก่อนส่งให้โมเดลทำนาย
+                imagePreview.onload = async function() {
+                    await predictImage();
+                };
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // ฟังก์ชันทำนายผลจากรูปภาพที่อัปโหลด
+        async function predictImage() {
+            if (!model) {
+                alert("โมเดลยังโหลดไม่เสร็จ หรือโหลดไม่สำเร็จค่ะ");
+                return;
+            }
+
+            labelContainer = document.getElementById("label-container");
+            labelContainer.innerHTML = ""; // ล้างผลลัพธ์เก่า
+
+            const prediction = await model.predict(imagePreview);
+
+            for (let i = 0; i < maxPredictions; i++) {
+                const className = prediction[i].className;
+                const probability = (prediction[i].probability * 100).toFixed(1) + "%";
+                
+                const row = document.createElement("div");
+                row.innerHTML = `<span>🐰 ${className}</span> <span>${probability}</span>`;
+                labelContainer.appendChild(row);
+            }
+        }
+    </script>
+</body>
+</html>
